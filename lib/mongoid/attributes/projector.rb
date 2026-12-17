@@ -19,6 +19,9 @@ module Mongoid
     #
     # @api private
     class Projector
+      DOT = '.'.ord
+      private_constant :DOT
+
       def initialize(projection)
         if projection
           @content_projection = projection.dup
@@ -58,20 +61,18 @@ module Mongoid
         # Find an item which matches or is a parent of the requested name/path.
         # This handles the case when, for example, the projection was
         # {foo: true} and we want to know if foo.bar is allowed.
-        item, value = content_projection.detect do |path, _value|
-          (name + '.').start_with?(path + '.')
+        content_projection.each_pair do |path, value|
+          return value_inclusionary?(value) if path_covers?(path, name)
         end
-        return value_inclusionary?(value) if item
 
         if content_inclusionary?
           # Find an item which would be a strict child of the requested name/path.
           # This handles the case when, for example, the projection was
           # {"foo.bar" => true} and we want to know if foo is allowed.
           # (It is as a container of bars.)
-          item, = content_projection.detect do |path, _value|
-            (path + '.').start_with?(name + '.')
+          content_projection.each_key do |path|
+            return true if path_covers?(name, path)
           end
-          return true if item
         end
 
         !content_inclusionary?
@@ -85,7 +86,18 @@ module Mongoid
       def content_inclusionary?
         return value_inclusionary?(id_projection_value) if content_projection.empty?
 
-        value_inclusionary?(content_projection.values.first)
+        # Reads the first value without building an Array of all values.
+        content_projection.each_value { |value| return value_inclusionary?(value) } # rubocop:disable Lint/UnreachableLoop
+      end
+
+      # Determines whether parent is the same path as child or one of its
+      # ancestors, e.g. "foo" for "foo" and "foo.bar", but not for "foobar".
+      #
+      # Same as (child + '.').start_with?(parent + '.'), without building
+      # new strings.
+      def path_covers?(parent, child)
+        child.start_with?(parent) &&
+          (child.bytesize == parent.bytesize || child.getbyte(parent.bytesize) == DOT)
       end
 
       def value_inclusionary?(value)
