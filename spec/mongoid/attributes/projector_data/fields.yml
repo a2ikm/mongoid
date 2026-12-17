@@ -91,3 +91,25 @@
       allowed: false
     - query: foo
       allowed: true
+
+- name: no projection
+  projection: ~
+
+  queries:
+    - query: _id
+      allowed: true
+    - query: foo
+      allowed: true
+    - query: foo.bar
+      allowed: true
+
+- name: empty projection
+  projection: {}
+
+  queries:
+    - query: _id
+      allowed: true
+    - query: foo
+      allowed: false
+    - query: foo.bar
+      allowed: false

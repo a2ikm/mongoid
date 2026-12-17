@@ -103,3 +103,117 @@
     # This sibling is under the second-level exclude and is disallowed
     - query: foo.bar.buck
       allowed: false
+
+- name: field inclusion - name sharing a prefix
+  projection:
+    foo: true
+
+  queries:
+    - query: foo
+      allowed: true
+
+    # A field whose name starts with the included name is not a child of it
+    - query: foobar
+      allowed: false
+
+    - query: foo.bar
+      allowed: true
+
+    - query: foobar.baz
+      allowed: false
+
+    - query: _id
+      allowed: true
+
+- name: field exclusion - name sharing a prefix
+  projection:
+    foo: false
+
+  queries:
+    - query: foo
+      allowed: false
+
+    # A field whose name starts with the excluded name is not a child of it
+    - query: foobar
+      allowed: true
+
+    - query: foo.bar
+      allowed: false
+
+    - query: foobar.baz
+      allowed: true
+
+- name: embedded field inclusion - names sharing a prefix
+  projection:
+    foo.bar: 1
+
+  queries:
+    - query: foo
+      allowed: true
+
+    - query: foo.bar
+      allowed: true
+
+    # Neither is a parent or a child of foo.bar
+    - query: fo
+      allowed: false
+    - query: foob
+      allowed: false
+    - query: foo.ba
+      allowed: false
+    - query: foo.barbaz
+      allowed: false
+
+- name: embedded field exclusion - names sharing a prefix
+  projection:
+    foo.bar: 0
+
+  queries:
+    - query: foo
+      allowed: true
+
+    - query: foo.bar
+      allowed: false
+
+    - query: foo.ba
+      allowed: true
+    - query: foo.barbaz
+      allowed: true
+
+- name: field inclusion - included name is longer than the query
+  projection:
+    foobar: 1
+
+  queries:
+    # foo is not a container of foobar
+    - query: foo
+      allowed: false
+    - query: foobar
+      allowed: true
+    - query: foobar.baz
+      allowed: true
+
+- name: field inclusion - non-ASCII name
+  projection:
+    café: 1
+
+  queries:
+    - query: café
+      allowed: true
+    - query: café.lait
+      allowed: true
+    - query: cafés
+      allowed: false
+
+- name: embedded field inclusion - non-ASCII name
+  projection:
+    café.lait: 1
+
+  queries:
+    # Top-level field is allowed as a container
+    - query: café
+      allowed: true
+    - query: café.lait
+      allowed: true
+    - query: café.lai
+      allowed: false
